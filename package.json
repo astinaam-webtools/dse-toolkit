@@ -18,11 +18,11 @@
   "license": "ISC",
   "type": "module",
   "dependencies": {
-    "@capacitor/android": "^7.4.4",
-    "@capacitor/app": "^7.1.0",
-    "@capacitor/cli": "^7.4.4",
-    "@capacitor/core": "^7.4.4",
-    "@capacitor/dialog": "^7.0.2"
+    "@capacitor/android": "^8.6.3",
+    "@capacitor/app": "^8.1.2",
+    "@capacitor/cli": "^8.6.3",
+    "@capacitor/core": "^8.6.3",
+    "@capacitor/dialog": "^8.0.1"
   },
   "devDependencies": {
     "@capacitor/assets": "^3.0.5"
