@@ -5,11 +5,14 @@
   "plugins": {
     "App": {
       "handleNavigationBarColor": false
+    },
+    "SystemBars": {
+      "initialViewportFitValueHint": "cover"
     }
   },
   "android": {
     "allowMixedContent": true,
     "captureInput": true,
-    "webContentsDebuggingEnabled": true
+    "webContentsDebuggingEnabled": false
   }
 }

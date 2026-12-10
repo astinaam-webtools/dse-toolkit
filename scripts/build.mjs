@@ -10,7 +10,6 @@ const distDir = path.join(rootDir, 'dist');
 // Files and folders to copy
 const assets = [
   'index.html',
-  'analyzer.html',
   'guides.html',
   'chat.html',
   'market.html',
@@ -22,6 +21,8 @@ const assets = [
   'styles.css',
   'sw.js',
   'manifest.webmanifest',
+  'favicon.ico',
+  'favicon.png',
   'src',
   'data',
   'icons'
