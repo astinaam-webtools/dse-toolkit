@@ -9,14 +9,21 @@ import {
   createThread,
   deleteThread,
   ensureThread,
+  flagThreadMessage,
   getLocalChatState,
   loadChatState,
   saveChatState,
   setActiveThread,
+  setThreadMessageHidden,
   snapshotThreadForRequest,
   updateThreadMessage,
   uploadChatState
 } from './lib/chatStore.js';
+import {
+  buildReportDocument,
+  buildReportMailtoUrl,
+  isAiConfigured
+} from './lib/chatReport.js';
 import {
   buildStockAnalysisPrompt,
   getStockBySymbol,
@@ -32,13 +39,24 @@ const els = {
   threadList: document.getElementById('chat-thread-list'),
   modelPickerMount: document.getElementById('chat-model-picker-mount'),
   modelDetailMount: document.getElementById('chat-model-detail-mount'),
+  byokBanner: document.getElementById('chat-byok-banner'),
   clearThread: document.getElementById('chat-clear-thread'),
   deleteThread: document.getElementById('chat-delete-thread'),
   feed: document.getElementById('chat-feed'),
   composer: document.getElementById('chat-composer'),
   includeStockData: document.getElementById('chat-include-stock-data'),
   input: document.getElementById('chat-input'),
-  send: document.getElementById('chat-send')
+  send: document.getElementById('chat-send'),
+  reportModal: document.getElementById('chat-report-modal'),
+  reportClose: document.getElementById('chat-report-close'),
+  reportForm: document.getElementById('chat-report-form'),
+  reportNote: document.getElementById('chat-report-note'),
+  reportCancel: document.getElementById('chat-report-cancel'),
+  reportConfirmation: document.getElementById('chat-report-confirmation'),
+  reportEmail: document.getElementById('chat-report-email'),
+  reportCopy: document.getElementById('chat-report-copy'),
+  reportDone: document.getElementById('chat-report-done'),
+  reportCopyStatus: document.getElementById('chat-report-copy-status')
 };
 
 const route = new URL(window.location.href);
@@ -52,7 +70,10 @@ const state = {
   lastMeta: null,
   expandedMetaMessageIds: new Set(),
   includeStockData: false,
-  picker: null
+  picker: null,
+  reportingMessageId: null,
+  lastReportText: '',
+  reportReturnFocus: null
 };
 
 const formatTime = (value) => {
@@ -236,14 +257,53 @@ const renderThreadList = () => {
   els.threadList.innerHTML = html || '<div class="status-note">No chat thread yet.</div>';
 };
 
+const isCurrentAiConfigured = () => isAiConfigured(getAppSettings());
+
+const syncByokUi = () => {
+  const configured = isCurrentAiConfigured();
+  const thread = getActiveThread();
+  const hasMessages = Boolean(thread?.messages?.length);
+
+  if (els.byokBanner) {
+    els.byokBanner.hidden = configured || !hasMessages;
+  }
+
+  if (els.input) {
+    els.input.placeholder = configured
+      ? 'Ask about a stock, ratio, or market trend...'
+      : 'Optional BYOK: add an OpenRouter API key or server in Settings...';
+  }
+};
+
 const renderFeed = () => {
   const thread = getActiveThread();
+  const configured = isCurrentAiConfigured();
+  syncByokUi();
+
   if (!thread) {
     els.feed.innerHTML = '<div class="bubble bubble-system">Start a thread to begin AI chat.</div>';
     return;
   }
 
   if (!thread.messages.length) {
+    if (!configured) {
+      els.feed.innerHTML = `
+        <div class="chat-welcome">
+          <div class="byok-notice">
+            <span class="byok-notice__badge">Optional Feature</span>
+            <h3>DSE AI Analyst (BYOK)</h3>
+            <p>AI Analyst is an optional Bring-Your-Own-Key (BYOK) feature. Enter your own OpenRouter API key or connect a self-hosted server in Settings to start chatting with AI models.</p>
+            <p class="byok-notice__reassure">Glossary, Market Lens, Portfolios, and Chart Playbook work immediately with no API key or login required.</p>
+            <div class="byok-notice__actions">
+              <a class="btn btn--primary" href="./settings.html">Open Settings</a>
+              <a class="btn" href="./market.html">Explore Market Lens</a>
+            </div>
+          </div>
+        </div>
+      `;
+      return;
+    }
+
     els.feed.innerHTML = `
       <div class="chat-welcome">
         <div class="chat-welcome__icon">✨</div>
@@ -273,21 +333,59 @@ const renderFeed = () => {
       const cls = message.role === 'assistant' ? 'bubble-assistant' : 'bubble-user';
       const isPendingAssistant = message.role === 'assistant' && Boolean(message.meta?.pending);
       const isFailedAssistant = message.role === 'assistant' && Boolean(message.meta?.failed);
+      const isCompletedAssistant = message.role === 'assistant' && !isPendingAssistant && !isFailedAssistant;
+      const isReported = isCompletedAssistant && Boolean(message.meta?.reported);
+      const isHiddenReport = isReported && Boolean(message.meta?.hidden);
+
+      if (isHiddenReport) {
+        const reasonLabel = message.meta?.report?.reasonLabel || '';
+        const reasonText = reasonLabel ? ` (${escapeHtml(reasonLabel)})` : '';
+        return `
+          <div class="bubble bubble-assistant bubble-hidden-report">
+            <div class="reported-notice">
+              <span class="reported-notice__text">Response hidden after report${reasonText}.</span>
+              <div class="bubble-actions">
+                <button class="bubble-unhide" type="button" data-unhide-message-id="${message.id}">Unhide</button>
+                <button class="bubble-report" type="button" data-report-options-id="${message.id}">Email / Copy Report</button>
+              </div>
+            </div>
+          </div>
+        `;
+      }
 
       let body;
       if (isPendingAssistant) {
         body = `<span class="thinking-dots"><span></span><span></span><span></span></span>${message.content ? renderMarkdown(message.content) : 'Thinking...'}`;
       } else if (message.role === 'assistant') {
-        body = renderMarkdown(message.content);
+        body = `${isReported ? '<div class="reported-tag">Reported</div>' : ''}${renderMarkdown(message.content)}`;
       } else {
         body = escapeHtml(message.content);
       }
 
       const detailsVisible = state.expandedMetaMessageIds.has(message.id);
-      const detailsToggle =
-        message.role === 'assistant' && !isPendingAssistant && !isFailedAssistant && message.meta
-          ? `<button class="bubble-meta-toggle" type="button" data-toggle-meta-id="${message.id}">${detailsVisible ? 'Hide details' : 'Show details'}</button>`
-          : '';
+      const actionButtons = [];
+
+      if (isCompletedAssistant && message.meta) {
+        actionButtons.push(
+          `<button class="bubble-meta-toggle" type="button" data-toggle-meta-id="${message.id}">${detailsVisible ? 'Hide details' : 'Show details'}</button>`
+        );
+      }
+
+      if (isCompletedAssistant) {
+        actionButtons.push(
+          `<button class="bubble-report" type="button" data-report-message-id="${message.id}">Report</button>`
+        );
+      }
+
+      if (isReported) {
+        actionButtons.push(
+          `<button class="bubble-unhide" type="button" data-hide-message-id="${message.id}">Hide</button>`
+        );
+      }
+
+      const actionsHtml = actionButtons.length
+        ? `<div class="bubble-actions">${actionButtons.join('')}</div>`
+        : '';
 
       const meta =
         message.meta && detailsVisible
@@ -299,7 +397,7 @@ const renderFeed = () => {
           ? `<button class="bubble-retry" type="button" data-retry-message-id="${message.id}">Retry</button>`
           : '';
 
-      return `<div class="bubble ${cls}${isPendingAssistant ? ' bubble-thinking' : ''}${isFailedAssistant ? ' bubble-failed' : ''}">${body}${detailsToggle}${meta}${retry}</div>`;
+      return `<div class="bubble ${cls}${isPendingAssistant ? ' bubble-thinking' : ''}${isFailedAssistant ? ' bubble-failed' : ''}">${body}${actionsHtml}${meta}${retry}</div>`;
     })
     .join('');
 
@@ -308,7 +406,8 @@ const renderFeed = () => {
 };
 
 const setupModelPicker = async () => {
-  const aiSettings = getAiSettings();
+  const appSettings = getAppSettings();
+  const aiSettings = appSettings.ai;
 
   state.picker = createModelPicker({
     mount: els.modelPickerMount,
@@ -330,6 +429,13 @@ const setupModelPicker = async () => {
     }
   });
 
+  if (!isAiConfigured(appSettings)) {
+    state.picker.clearDetail();
+    state.picker.setDisabled(true);
+    state.picker.setPlaceholder('Optional (set in Settings)');
+    return;
+  }
+
   if (aiSettings.mode === 'server') {
     state.picker.setLoading(true);
     try {
@@ -350,11 +456,6 @@ const setupModelPicker = async () => {
   } else {
     // Client-only mode OpenRouter live fetch
     const apiKey = aiSettings.localOpenRouterApiKey;
-    if (!apiKey) {
-      state.picker.setError('Client-only mode requires an OpenRouter API key in Settings.');
-      return;
-    }
-
     state.picker.setLoading(true);
     try {
       const res = await fetch('https://openrouter.ai/api/v1/models', {
@@ -384,7 +485,100 @@ const setLoading = (value) => {
     els.includeStockData.disabled = state.loading || !canIncludeStockData();
   }
   if (state.picker) {
-    state.picker.setDisabled(state.loading);
+    state.picker.setDisabled(state.loading || !isCurrentAiConfigured());
+  }
+};
+
+const showReportConfirmation = (reportDoc) => {
+  if (!els.reportForm || !els.reportConfirmation) return;
+  els.reportForm.hidden = true;
+  els.reportConfirmation.hidden = false;
+  if (els.reportEmail) {
+    els.reportEmail.href = buildReportMailtoUrl(reportDoc);
+  }
+  state.lastReportText = `${reportDoc.subject}\n\n${reportDoc.body}`;
+  if (els.reportCopyStatus) {
+    els.reportCopyStatus.textContent = '';
+  }
+};
+
+const openReportModal = (messageId, { showExistingConfirmation = false, triggerEl = null } = {}) => {
+  const thread = getActiveThread();
+  const message = thread?.messages?.find((item) => item.id === messageId && item.role === 'assistant');
+  if (!message || !els.reportModal) return;
+
+  state.reportingMessageId = messageId;
+  state.reportReturnFocus = triggerEl || document.activeElement;
+
+  if (showExistingConfirmation && message.meta?.report) {
+    const existing = message.meta.report;
+    const reportDoc = buildReportDocument({
+      reasonId: existing.reasonId,
+      reasonLabel: existing.reasonLabel,
+      note: existing.note,
+      model: message.meta?.model || '',
+      content: message.content,
+      reportedAt: existing.reportedAt
+    });
+    showReportConfirmation(reportDoc);
+  } else {
+    if (els.reportForm) {
+      els.reportForm.reset();
+      els.reportForm.hidden = false;
+      const savedReason = message.meta?.report?.reasonId;
+      if (savedReason) {
+        const radio = els.reportForm.querySelector(`input[name="report-reason"][value="${savedReason}"]`);
+        if (radio) radio.checked = true;
+      }
+    }
+    if (els.reportNote) {
+      els.reportNote.value = message.meta?.report?.note || '';
+    }
+    if (els.reportConfirmation) {
+      els.reportConfirmation.hidden = true;
+    }
+    if (els.reportCopyStatus) {
+      els.reportCopyStatus.textContent = '';
+    }
+    state.lastReportText = '';
+  }
+
+  els.reportModal.hidden = false;
+  els.reportModal.setAttribute('open', '');
+  document.body.classList.add('sheet-open');
+  const firstFocus = els.reportModal.querySelector('input:checked, button, a[href]');
+  firstFocus?.focus();
+};
+
+const closeReportModal = () => {
+  if (!els.reportModal || els.reportModal.hidden) return;
+  els.reportModal.hidden = true;
+  els.reportModal.removeAttribute('open');
+  document.body.classList.remove('sheet-open');
+  state.reportingMessageId = null;
+  if (state.reportReturnFocus && typeof state.reportReturnFocus.focus === 'function' && document.contains(state.reportReturnFocus)) {
+    state.reportReturnFocus.focus();
+  }
+  state.reportReturnFocus = null;
+};
+
+const copyTextToClipboard = async (text) => {
+  if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+    await navigator.clipboard.writeText(text);
+    return;
+  }
+
+  const helper = document.createElement('textarea');
+  helper.value = text;
+  helper.setAttribute('readonly', '');
+  helper.style.position = 'fixed';
+  helper.style.opacity = '0';
+  document.body.appendChild(helper);
+  helper.select();
+  const ok = document.execCommand('copy');
+  document.body.removeChild(helper);
+  if (!ok) {
+    throw new Error('Clipboard copy unavailable');
   }
 };
 
@@ -461,6 +655,15 @@ const requestCompletion = async (messages, thread, pendingMsgId) => {
 const sendMessage = async (rawText) => {
   const text = String(rawText || '').trim();
   if (!text || state.loading) return;
+
+  if (!isCurrentAiConfigured()) {
+    syncByokUi();
+    renderFeed();
+    const settingsLink = els.feed?.querySelector('.byok-notice a[href="./settings.html"]')
+      || els.byokBanner?.querySelector('a[href="./settings.html"]');
+    settingsLink?.focus();
+    return;
+  }
 
   let thread = getActiveThread();
   if (!thread) {
@@ -555,12 +758,16 @@ const init = async () => {
   await renderSyncState();
   persist().catch(() => {});
 
-  // Glossary / stock entry: send immediately so the prompt appears as a conversation turn
-  // (success or failed assistant reply), not as parked composer text.
-  if (state.bootstrap?.seedMessage) {
-    await sendMessage(state.bootstrap.seedMessage);
-  } else if (state.bootstrap?.prefilledPrompt) {
-    await sendMessage(state.bootstrap.prefilledPrompt);
+  // Glossary / stock entry: send immediately when AI is configured;
+  // otherwise place the prompt in the composer alongside the optional BYOK guide.
+  const initialPrompt = state.bootstrap?.seedMessage || state.bootstrap?.prefilledPrompt || '';
+  if (initialPrompt) {
+    if (isCurrentAiConfigured()) {
+      await sendMessage(initialPrompt);
+    } else if (els.input) {
+      els.input.value = initialPrompt;
+      autoResizeComposer();
+    }
   }
 };
 
@@ -625,6 +832,42 @@ els.threadList?.addEventListener('click', async (e) => {
 });
 
 els.feed?.addEventListener('click', async (e) => {
+  const reportBtn = e.target.closest('[data-report-message-id]');
+  if (reportBtn) {
+    const id = reportBtn.getAttribute('data-report-message-id');
+    openReportModal(id, { showExistingConfirmation: false, triggerEl: reportBtn });
+    return;
+  }
+
+  const reportOptionsBtn = e.target.closest('[data-report-options-id]');
+  if (reportOptionsBtn) {
+    const id = reportOptionsBtn.getAttribute('data-report-options-id');
+    openReportModal(id, { showExistingConfirmation: true, triggerEl: reportOptionsBtn });
+    return;
+  }
+
+  const unhideBtn = e.target.closest('[data-unhide-message-id]');
+  if (unhideBtn) {
+    const thread = getActiveThread();
+    if (!thread) return;
+    const id = unhideBtn.getAttribute('data-unhide-message-id');
+    state.chat = setThreadMessageHidden(state.chat, thread.id, id, false);
+    renderFeed();
+    await persist().catch(() => {});
+    return;
+  }
+
+  const hideBtn = e.target.closest('[data-hide-message-id]');
+  if (hideBtn) {
+    const thread = getActiveThread();
+    if (!thread) return;
+    const id = hideBtn.getAttribute('data-hide-message-id');
+    state.chat = setThreadMessageHidden(state.chat, thread.id, id, true);
+    renderFeed();
+    await persist().catch(() => {});
+    return;
+  }
+
   const toggleBtn = e.target.closest('[data-toggle-meta-id]');
   if (toggleBtn) {
     const id = toggleBtn.getAttribute('data-toggle-meta-id');
@@ -728,6 +971,70 @@ els.input?.addEventListener('keydown', (e) => {
 
 els.includeStockData?.addEventListener('change', () => {
   state.includeStockData = Boolean(els.includeStockData.checked);
+});
+
+els.reportForm?.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const thread = getActiveThread();
+  const messageId = state.reportingMessageId;
+  const message = thread?.messages?.find((item) => item.id === messageId && item.role === 'assistant');
+  if (!thread || !message) {
+    closeReportModal();
+    return;
+  }
+
+  const checkedReason = els.reportForm.querySelector('input[name="report-reason"]:checked');
+  const reasonId = checkedReason?.value || 'other';
+  const note = els.reportNote?.value || '';
+  const reportedAt = new Date().toISOString();
+
+  const reportDoc = buildReportDocument({
+    reasonId,
+    note,
+    model: message.meta?.model || '',
+    content: message.content,
+    reportedAt
+  });
+
+  state.chat = flagThreadMessage(state.chat, thread.id, message.id, {
+    reasonId: reportDoc.reasonId,
+    reasonLabel: reportDoc.reasonLabel,
+    note: reportDoc.note,
+    reportedAt: reportDoc.reportedAt
+  });
+
+  renderFeed();
+  renderThreadList();
+  showReportConfirmation(reportDoc);
+  await persist().catch(() => {});
+});
+
+els.reportCopy?.addEventListener('click', async () => {
+  if (!state.lastReportText) return;
+  try {
+    await copyTextToClipboard(state.lastReportText);
+    if (els.reportCopyStatus) {
+      els.reportCopyStatus.textContent = 'Sanitized report copied to clipboard.';
+    }
+  } catch {
+    if (els.reportCopyStatus) {
+      els.reportCopyStatus.textContent = 'Unable to copy automatically. You can use Email Report instead.';
+    }
+  }
+});
+
+els.reportClose?.addEventListener('click', closeReportModal);
+els.reportCancel?.addEventListener('click', closeReportModal);
+els.reportDone?.addEventListener('click', closeReportModal);
+els.reportModal?.addEventListener('click', (e) => {
+  if (e.target === els.reportModal) {
+    closeReportModal();
+  }
+});
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && els.reportModal && !els.reportModal.hidden) {
+    closeReportModal();
+  }
 });
 
 init();

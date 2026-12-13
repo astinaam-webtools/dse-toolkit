@@ -256,28 +256,289 @@
       display: flex; gap: .35rem; flex-wrap: wrap; align-items: center;
     }
 
+    .bubble-actions {
+      margin-top: var(--s-2);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--s-2);
+    }
+
     .bubble-meta-toggle,
+    .bubble-report,
+    .bubble-unhide,
     .bubble-retry {
-      margin-top: .3rem;
+      position: relative;
       border: 1px solid var(--border);
       background: var(--surface-2);
       color: var(--text-muted);
       border-radius: var(--r-pill);
-      padding: .2rem .6rem;
+      padding: .25rem .65rem;
       font-size: var(--fs-xs);
+      font-weight: 600;
+      line-height: 1.25;
       cursor: pointer;
       font-family: inherit;
-      transition: background var(--dur-1), color var(--dur-1);
+      transition: background var(--dur-1), color var(--dur-1), border-color var(--dur-1);
+    }
+    .bubble-meta-toggle::before,
+    .bubble-report::before,
+    .bubble-unhide::before,
+    .bubble-retry::before {
+      content: '';
+      position: absolute;
+      inset: -9px -4px;
     }
     .bubble-meta-toggle:hover,
+    .bubble-report:hover,
+    .bubble-unhide:hover,
     .bubble-retry:hover {
       background: var(--surface-sunk);
       color: var(--text);
     }
+    .bubble-meta-toggle:focus-visible,
+    .bubble-report:focus-visible,
+    .bubble-unhide:focus-visible,
+    .bubble-retry:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
 
     .bubble-retry {
+      margin-top: var(--s-2);
       color: var(--down);
       border-color: var(--down-soft);
+    }
+
+    .bubble-hidden-report {
+      background: var(--surface-2);
+      border-style: dashed;
+      border-color: var(--border-strong);
+    }
+
+    .reported-notice {
+      display: flex;
+      flex-direction: column;
+      gap: var(--s-1);
+    }
+
+    .reported-notice__text {
+      font-size: var(--fs-sm);
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    .reported-tag {
+      display: inline-flex;
+      align-items: center;
+      padding: .1rem .5rem;
+      border-radius: var(--r-pill);
+      background: var(--surface-sunk);
+      color: var(--text-muted);
+      font-size: var(--fs-xs);
+      font-weight: 600;
+      margin-bottom: var(--s-2);
+    }
+
+    .chat-model-picker-mount {
+      flex: 1;
+      max-width: 280px;
+      min-width: 140px;
+    }
+
+    .chat-model-detail-mount {
+      padding: 0 var(--s-2);
+    }
+
+    .byok-notice {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--r-lg);
+      padding: var(--s-5);
+      box-shadow: var(--shadow-1);
+      text-align: left;
+    }
+
+    .byok-notice__badge {
+      display: inline-flex;
+      align-items: center;
+      padding: .2rem .65rem;
+      border-radius: var(--r-pill);
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-size: var(--fs-xs);
+      font-weight: 700;
+      margin-bottom: var(--s-3);
+    }
+
+    .byok-notice h3 {
+      margin: 0 0 var(--s-2);
+      font-family: var(--font-display);
+      font-size: var(--fs-lg);
+      color: var(--text);
+    }
+
+    .byok-notice p {
+      margin: 0 0 var(--s-3);
+      font-size: var(--fs-sm);
+      color: var(--text-muted);
+      line-height: var(--lh-base);
+    }
+
+    .byok-notice__reassure {
+      color: var(--text);
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: var(--r-sm);
+      padding: var(--s-3);
+    }
+
+    .byok-notice__actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--s-2);
+      margin-top: var(--s-4);
+    }
+
+    .byok-banner {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--s-2) var(--s-3);
+      padding: var(--s-2) var(--s-4);
+      background: var(--surface-2);
+      border-bottom: 1px solid var(--border);
+      font-size: var(--fs-xs);
+      color: var(--text-muted);
+      flex-shrink: 0;
+    }
+
+    .byok-banner__text {
+      flex: 1 1 200px;
+      line-height: 1.45;
+    }
+
+    .byok-banner__link {
+      display: inline-flex;
+      align-items: center;
+      min-height: 44px;
+      padding: 0 var(--s-3);
+      border-radius: var(--r-sm);
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-weight: 700;
+      text-decoration: none;
+      white-space: nowrap;
+    }
+
+    .byok-banner__link:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    .chat-disclaimer {
+      margin: var(--s-2) var(--s-1) 0;
+      font-size: var(--fs-xs);
+      line-height: 1.4;
+      color: var(--text-muted);
+      text-align: center;
+    }
+
+    .sheet-overlay--report {
+      z-index: 120;
+    }
+
+    .report-form,
+    .report-confirmation {
+      display: flex;
+      flex-direction: column;
+      gap: var(--s-4);
+    }
+
+    .report-intro,
+    .report-confirmation__body {
+      margin: 0;
+      font-size: var(--fs-sm);
+      color: var(--text-muted);
+      line-height: var(--lh-base);
+    }
+
+    .report-confirmation__title {
+      margin: 0;
+      font-weight: 700;
+      font-size: var(--fs-base);
+      color: var(--text);
+    }
+
+    .report-reasons {
+      border: 0;
+      margin: 0;
+      padding: 0;
+      display: grid;
+      gap: var(--s-2);
+    }
+
+    .report-reasons__legend {
+      font-weight: 600;
+      font-size: var(--fs-sm);
+      color: var(--text);
+      margin-bottom: var(--s-2);
+      padding: 0;
+    }
+
+    .report-reason {
+      display: flex;
+      align-items: center;
+      gap: var(--s-3);
+      min-height: 44px;
+      padding: var(--s-2) var(--s-3);
+      border: 1px solid var(--border);
+      border-radius: var(--r-sm);
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: var(--fs-sm);
+      cursor: pointer;
+      transition: border-color var(--dur-1), background var(--dur-1);
+    }
+
+    .report-reason:has(input:checked) {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    .report-reason input[type="radio"] {
+      width: 18px;
+      height: 18px;
+      min-height: 18px;
+      margin: 0;
+      flex-shrink: 0;
+      accent-color: var(--accent);
+    }
+
+    .report-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--s-2);
+    }
+
+    .report-actions .btn {
+      flex: 1 1 130px;
+    }
+
+    .report-copy-status {
+      margin: 0;
+      min-height: 1.25rem;
+      font-size: var(--fs-xs);
+      font-weight: 600;
+      color: var(--accent);
+    }
+
+    @media (hover: none) and (pointer: coarse) {
+      .quick-prompt-btn:hover,
+      .btn-send:hover:not(:disabled) {
+        transform: none;
+      }
     }
 
     .bubble-thinking {
@@ -578,12 +839,16 @@
         <label for="drawer-toggle" class="topbar-menu" aria-label="Threads">&#9776;</label>
         <span class="topbar-title">AI Chat</span>
         <div class="chat-controls">
-          <div id="chat-model-picker-mount" style="flex: 1; max-width: 280px; min-width: 140px;"></div>
+          <div id="chat-model-picker-mount" class="chat-model-picker-mount"></div>
           <button id="chat-clear-thread" class="btn-mini" type="button">Clear</button>
           <button id="chat-delete-thread" class="btn-mini btn-danger" type="button">Del</button>
         </div>
       </div>
-      <div id="chat-model-detail-mount" style="padding: 0 0.5rem;"></div>
+      <div id="chat-model-detail-mount" class="chat-model-detail-mount"></div>
+      <div id="chat-byok-banner" class="byok-banner" hidden>
+        <span class="byok-banner__text">AI Analyst is an optional Bring-Your-Own-Key (BYOK) feature. Add an OpenRouter API key or self-hosted server in Settings to send messages.</span>
+        <a class="byok-banner__link" href="./settings.html">Open Settings</a>
+      </div>
       <div id="chat-feed" class="chat-feed"></div>
       <form id="chat-composer" class="composer" autocomplete="off">
         <div class="composer-box">
@@ -603,9 +868,64 @@
             </div>
           </div>
         </div>
+        <p class="chat-disclaimer">Informational and educational only, not financial advice. AI responses may be inaccurate.</p>
       </form>
     </section>
   </main>
+
+  <div id="chat-report-modal" class="sheet-overlay sheet-overlay--report" hidden>
+    <div class="sheet sheet--report" role="dialog" aria-modal="true" aria-labelledby="chat-report-title">
+      <div class="sheet__handle" aria-hidden="true"></div>
+      <div class="sheet__head">
+        <h2 id="chat-report-title" class="sheet__title">Report AI Response</h2>
+        <button id="chat-report-close" class="sheet__close" type="button" aria-label="Close report dialog">Close</button>
+      </div>
+
+      <form id="chat-report-form" class="report-form">
+        <p class="report-intro">Reporting immediately hides this response on your device. Nothing leaves your device unless you choose to email the report.</p>
+        <fieldset class="report-reasons">
+          <legend class="report-reasons__legend">Select a reason</legend>
+          <label class="report-reason">
+            <input type="radio" name="report-reason" value="inappropriate" checked />
+            <span>Inappropriate or offensive content</span>
+          </label>
+          <label class="report-reason">
+            <input type="radio" name="report-reason" value="inaccurate_financial" />
+            <span>Inaccurate or misleading financial info</span>
+          </label>
+          <label class="report-reason">
+            <input type="radio" name="report-reason" value="harmful_unsafe" />
+            <span>Harmful or unsafe content</span>
+          </label>
+          <label class="report-reason">
+            <input type="radio" name="report-reason" value="other" />
+            <span>Other</span>
+          </label>
+        </fieldset>
+
+        <div class="field">
+          <label for="chat-report-note">Optional note</label>
+          <textarea id="chat-report-note" rows="3" maxlength="500" placeholder="Share brief details (optional)"></textarea>
+        </div>
+
+        <div class="report-actions">
+          <button type="submit" class="btn btn--primary">Submit Report</button>
+          <button id="chat-report-cancel" type="button" class="btn btn--ghost">Cancel</button>
+        </div>
+      </form>
+
+      <div id="chat-report-confirmation" class="report-confirmation" hidden>
+        <p class="report-confirmation__title">Response hidden after report</p>
+        <p class="report-confirmation__body">This response is flagged and hidden locally in your thread. You can unhide it anytime, or send a sanitized report below (API keys and secrets are always excluded).</p>
+        <div class="report-actions">
+          <a id="chat-report-email" class="btn btn--primary" href="mailto:aamtechbd@gmail.com">Email Report</a>
+          <button id="chat-report-copy" type="button" class="btn">Copy Report</button>
+          <button id="chat-report-done" type="button" class="btn btn--ghost">Done</button>
+        </div>
+        <p id="chat-report-copy-status" class="report-copy-status" aria-live="polite"></p>
+      </div>
+    </div>
+  </div>
 
   <script type="module" src="./src/chatApp.js"></script>
   <script type="module" src="./src/navStatus.js"></script>

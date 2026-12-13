@@ -1,5 +1,5 @@
-const CACHE_NAME = 'stock-glossary-v53';
-const RUNTIME_CACHE = 'runtime-stock-glossary-v53';
+const CACHE_NAME = 'stock-glossary-v54';
+const RUNTIME_CACHE = 'runtime-stock-glossary-v54';
 const PRECACHE_URLS = [
   './',
   './index.html',
@@ -9,6 +9,7 @@ const PRECACHE_URLS = [
   './stock.html',
   './portfolio.html',
   './funds.html',
+  './privacy.html',
   './settings.html',
   './styles.css',
   './manifest.webmanifest',
@@ -38,6 +39,7 @@ const PRECACHE_URLS = [
   './src/lib/serverClient.js',
   './src/lib/documentGateway.js',
   './src/lib/chatPrompts.js',
+  './src/lib/chatReport.js',
   './src/lib/chatStore.js',
   './src/lib/portfolioStore.js',
   './src/lib/fundsStore.js',

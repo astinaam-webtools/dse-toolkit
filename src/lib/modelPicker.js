@@ -463,8 +463,18 @@ export function createModelPicker({
 
     setError(msg) {
       if (detailMount) {
-        detailMount.innerHTML = `<div class="model-detail" style="border-color: var(--down); color: var(--down);">${escapeHtml(msg)}</div>`;
+        detailMount.innerHTML = `<div class="model-detail model-detail--error">${escapeHtml(msg)}</div>`;
       }
+    },
+
+    clearDetail() {
+      if (detailMount) {
+        detailMount.innerHTML = '';
+      }
+    },
+
+    setPlaceholder(text) {
+      inputEl.placeholder = String(text || 'Search models...');
     },
 
     setLoading(loading) {
