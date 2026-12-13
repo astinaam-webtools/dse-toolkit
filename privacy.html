@@ -11,6 +11,9 @@
         .prose h2 { margin-top: var(--s-8); }
         .prose .last-updated { color: var(--text-muted); font-style: italic; }
         .prose code { background: var(--surface-2); padding: 0.1em 0.35em; border-radius: 4px; font-size: 0.9em; }
+        .prose a { color: var(--accent); font-weight: 600; text-decoration: underline; text-underline-offset: 2px; }
+        .prose a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+        .prose .contact-list { padding-left: var(--s-5); display: grid; gap: var(--s-2); }
     </style>
 </head>
 <body data-page="privacy">
@@ -18,34 +21,46 @@
     <main class="page">
     <article class="prose">
     <h1>Privacy Policy & Terms of Use</h1>
-    <p class="last-updated">Last updated: December 3, 2025</p>
+    <p class="last-updated">Last updated: December 13, 2026</p>
 
     <h2>Privacy Policy</h2>
-    <p><strong>DSE Toolkit</strong> ("we", "our", or "us") operates the DSE Toolkit mobile application (the "App"). This page informs you of our policies regarding the collection, use, and disclosure of personal data when you use our App.</p>
+    <p><strong>The Prime Project</strong> ("we", "our", or "us") develops and operates the <strong>DSE Toolkit</strong> mobile and web application (the "App"). This page explains our policies regarding personal data, local storage, and network requests when you use the App.</p>
 
     <h3>1. Information Collection and Use</h3>
-    <p>We do <strong>not</strong> collect any personally identifiable information (PII) from users. The App does not require you to create an account or log in.</p>
+    <p>By default, DSE Toolkit requires no account or login, and <strong>The Prime Project</strong> does not collect, store, or sell personal user data. Your watchlists, stock portfolios, mutual fund records, settings, and chat threads are stored locally on your device.</p>
 
-    <h3>2. Internet Permission</h3>
-    <p>The App requires internet access (<code>android.permission.INTERNET</code>) solely to fetch publicly available stock market data from the Dhaka Stock Exchange (DSE) and related sources. This data is processed locally on your device to display market dashboards and analysis.</p>
+    <h3>2. Optional AI Chat and Self-Hosted Sync</h3>
+    <p>DSE Toolkit includes optional features that you can configure in Settings. By default, these features are off, no account or login is required, and <strong>The Prime Project</strong> does not collect, store, or sell personal user data.</p>
+    <ul>
+        <li><strong>Bring-Your-Own-Key (BYOK) AI Chat:</strong> If you optionally enter your own OpenRouter API key in Settings, your chat prompts and any stock context you choose to include are sent directly from your device over HTTPS to OpenRouter under OpenRouter's terms and privacy policy. Your API key stays on your device and is never sent to The Prime Project.</li>
+        <li><strong>Self-Hosted Sync Server:</strong> If you optionally configure your own self-hosted sync server URL in Settings, your sync payloads (such as portfolios, mutual funds, and chat threads) and any server AI requests are sent directly from your device over HTTPS to the server you choose under that server's terms. This data is never sent to The Prime Project.</li>
+        <li><strong>Reporting AI Responses:</strong> Reporting an AI response hides it locally on your device without contacting any server. If you choose to use the Email Report option, your device opens your email app with a draft to our contact address so you can review it before sending. API keys and credentials are excluded from generated reports.</li>
+    </ul>
 
-    <h3>3. Third-Party Services</h3>
+    <h3>3. Internet Permission and Standard Network Requests</h3>
+    <p>The App uses internet access (<code>android.permission.INTERNET</code>) for standard HTTPS network requests to load publicly available Dhaka Stock Exchange (DSE) market data and web fonts (Google Fonts), as well as any optional AI Chat or self-hosted sync requests you configure in Settings. Public market data is processed locally on your device to display dashboards, screeners, and charts.</p>
+
+    <h3>4. Third-Party Analytics and Ads</h3>
     <p>The App is built using open-source technologies and does not integrate third-party analytics or advertising SDKs (such as Google Analytics or AdMob) that track user behavior.</p>
 
     <h2>Terms of Use</h2>
 
     <h3>1. No Financial Advice</h3>
-    <p><strong>The content provided in this App is for informational and educational purposes only.</strong> It does not constitute financial, investment, or trading advice. We are not a registered investment advisor or broker-dealer.</p>
+    <p><strong>The content provided in this App, including market tools and optional AI responses, is for informational and educational purposes only.</strong> It does not constitute financial, investment, or trading advice. The Prime Project is not a registered investment advisor or broker-dealer.</p>
     <p>Stock market investments carry inherent risks. You should conduct your own research or consult with a certified financial advisor before making any investment decisions.</p>
 
     <h3>2. Data Accuracy</h3>
-    <p>While we strive to provide accurate and up-to-date information, the market data displayed in the App is sourced from third parties and may be subject to delays or errors. We do not guarantee the accuracy, completeness, or timeliness of the data.</p>
+    <p>While we strive to provide accurate and up-to-date information, the market data displayed in the App is sourced from third parties and may be subject to delays or errors. AI responses may also be inaccurate. We do not guarantee the accuracy, completeness, or timeliness of any information in the App.</p>
 
     <h3>3. Limitation of Liability</h3>
-    <p>In no event shall DSE Toolkit or its developers be liable for any direct, indirect, incidental, or consequential damages arising out of your use of the App or reliance on any information provided herein.</p>
+    <p>In no event shall The Prime Project, DSE Toolkit, or its developers be liable for any direct, indirect, incidental, or consequential damages arising out of your use of the App or reliance on any information provided herein.</p>
 
     <h3>4. Contact Us</h3>
-    <p>If you have any questions about this Privacy Policy or Terms of Use, please contact us via our GitHub repository.</p>
+    <p>If you have questions about this Privacy Policy, Terms of Use, or DSE Toolkit, you can reach <strong>The Prime Project</strong> directly:</p>
+    <ul class="contact-list">
+        <li>Email: <a href="mailto:aamtechbd@gmail.com">aamtechbd@gmail.com</a></li>
+        <li>GitHub repository: <a href="https://github.com/astinaam-webtools/dse-toolkit" target="_blank" rel="noopener noreferrer">https://github.com/astinaam-webtools/dse-toolkit</a></li>
+    </ul>
     </article>
     </main>
     <div id="more-mount"></div>

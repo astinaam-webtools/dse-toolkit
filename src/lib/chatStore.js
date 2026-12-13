@@ -185,6 +185,29 @@ export const updateThreadMessage = (state, threadId, messageId, updater) => {
   return next;
 };
 
+export const flagThreadMessage = (state, threadId, messageId, report = {}) =>
+  updateThreadMessage(state, threadId, messageId, (message) => ({
+    meta: {
+      ...(message.meta || {}),
+      reported: true,
+      hidden: true,
+      report: {
+        reasonId: String(report.reasonId || 'other'),
+        reasonLabel: String(report.reasonLabel || 'Other'),
+        note: String(report.note || ''),
+        reportedAt: String(report.reportedAt || nowIso())
+      }
+    }
+  }));
+
+export const setThreadMessageHidden = (state, threadId, messageId, hidden) =>
+  updateThreadMessage(state, threadId, messageId, (message) => ({
+    meta: {
+      ...(message.meta || {}),
+      hidden: Boolean(hidden)
+    }
+  }));
+
 export const setThreadLockedAutoModel = (state, threadId, modelId) => {
   const next = normalizeState(state);
   next.threads = next.threads.map((thread) =>
@@ -258,8 +281,8 @@ export const snapshotThreadForRequest = (thread) => {
       return;
     }
 
-    // Skip local synthetic assistant messages (failed/pending placeholders)
-    if (item.role === 'assistant' && item.meta && (item.meta.failed || item.meta.pending)) {
+    // Skip local synthetic assistant messages (failed/pending placeholders) and hidden reported responses
+    if (item.role === 'assistant' && item.meta && (item.meta.failed || item.meta.pending || (item.meta.reported && item.meta.hidden))) {
       return;
     }
 

@@ -2994,6 +2994,11 @@ body.sheet-open { overflow: hidden; }
   border-radius: var(--r-md);
 }
 
+.model-detail--error {
+  border-color: var(--down);
+  color: var(--down);
+}
+
 .model-detail__title {
   font-weight: 700;
   font-size: var(--fs-sm);
